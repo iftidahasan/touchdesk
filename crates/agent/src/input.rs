@@ -27,10 +27,19 @@ pub fn start() -> mpsc::Sender<Event> {
                         SpecialKey::Backspace => Key::Backspace,
                         SpecialKey::Tab => Key::Tab,
                         SpecialKey::Escape => Key::Escape,
+                        SpecialKey::Delete => Key::Delete,
+                        SpecialKey::Up => Key::UpArrow,
+                        SpecialKey::Down => Key::DownArrow,
+                        SpecialKey::Left => Key::LeftArrow,
+                        SpecialKey::Right => Key::RightArrow,
                     };
                     e.key(key, Direction::Click)
                 }
-                ClientMsg::Auth { .. } => Ok(()),
+                ClientMsg::Ctrl { c } if c.is_ascii_lowercase() => e
+                    .key(Key::Control, Direction::Press)
+                    .and_then(|_| e.key(Key::Unicode(c), Direction::Click))
+                    .and(e.key(Key::Control, Direction::Release)),
+                ClientMsg::Ctrl { .. } | ClientMsg::Auth { .. } => Ok(()),
             };
             if let Err(err) = result {
                 eprintln!("input failed: {err}");

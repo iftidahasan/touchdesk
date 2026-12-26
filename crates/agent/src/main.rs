@@ -46,7 +46,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let token = load_token()?;
     // Localhost by default. Set TD_BIND to your Tailscale IP to reach it from a phone.
     let bind = std::env::var("TD_BIND").unwrap_or_else(|_| "127.0.0.1:7878".into());
-    println!("TouchDesk on http://{bind}\nPairing token: {token}");
+    // TD_URL is the address the phone uses, e.g. the HTTPS one from `tailscale serve`.
+    let url = std::env::var("TD_URL").unwrap_or_else(|_| format!("http://{bind}"));
+    let pair = format!("{}/#pair={token}", url.trim_end_matches('/'));
+    use qrcode::{render::unicode::Dense1x2, QrCode};
+    let qr = QrCode::new(pair.as_bytes())?
+        .render::<Dense1x2>()
+        .dark_color(Dense1x2::Light)
+        .light_color(Dense1x2::Dark)
+        .build();
+    println!("TouchDesk on {url}\nScan to pair (keep this private):\n{qr}\nPairing token: {token}");
 
     let app = App { token, frames: capture::start(), input: input::start() };
     let router = Router::new()

@@ -16,7 +16,14 @@ pub fn start() -> watch::Receiver<Frame> {
         if tx.receiver_count() > 1 {
             match grab() {
                 Ok(f) => {
-                    let _ = tx.send(f);
+                    // Unchanged screens are not sent again.
+                    tx.send_if_modified(|old| {
+                        let changed = old.jpeg != f.jpeg;
+                        if changed {
+                            *old = f;
+                        }
+                        changed
+                    });
                 }
                 Err(e) => eprintln!("capture failed: {e}"),
             }

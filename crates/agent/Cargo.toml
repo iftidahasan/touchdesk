@@ -12,4 +12,7 @@ rand = "0.8"
 xcap = "0.4"
 enigo = "0.2"
 jpeg-encoder = "0.6"
+qrcode = { version = "0.14", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
 libdbus-sys = { version = "0.2", features = ["vendored"] }

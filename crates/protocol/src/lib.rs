@@ -12,6 +12,8 @@ pub enum ClientMsg {
     Scroll { dy: i32 },
     Text { s: String },
     Key { k: SpecialKey },
+    /// Ctrl plus a letter, for copy, paste and similar shortcuts.
+    Ctrl { c: char },
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy)]
@@ -20,6 +22,11 @@ pub enum SpecialKey {
     Backspace,
     Tab,
     Escape,
+    Delete,
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
 #[cfg(test)]

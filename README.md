@@ -19,10 +19,21 @@ For phone access, install Tailscale on both and bind to the machine's Tailscale 
 
     TD_BIND=100.x.y.z:7878 cargo run --release -p agent
 
-PowerShell: $env:TD_BIND="100.x.y.z:7878"; cargo run --release -p agent
+PowerShell: `$env:TD_BIND="100.x.y.z:7878"; cargo run --release -p agent`
 
 Open `http://100.x.y.z:7878` on the phone, tap **+ Device**, paste the token.
 
-## Build notes
+## Secure access and QR pairing
 
-On Kali/Debian without root, the linker needs `libxdo.so` (dev symlink). The runtime library `libxdo.so.3` may exist but `libxdo.so` may not. Workaround: create `local-lib/libxdo.so` → `/usr/lib/x86_64-linux-gnu/libxdo.so.3` and run with `LIBRARY_PATH=local-lib cargo run --release -p agent`. The `libdbus-sys` crate uses `features = ["vendored"]` so it builds from source without `pkg-config`.
+Enable HTTPS certificates in the Tailscale admin console (DNS page), then:
+
+    sudo tailscale serve --bg 7878
+    TD_URL=https://<machine>.<tailnet>.ts.net cargo run --release -p agent
+
+The agent stays on localhost. Scan the QR code with the phone camera.
+
+If linking fails on `-lxdo`, install `libxdo-dev`.
+
+## Controls
+
+Tap: click. Hold: right click. Drag: drag. Two fingers: scroll or zoom.
