@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TouchDesk</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:16px system-ui}
+nav{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
+button,select,input{font:inherit;padding:8px}
+#screen{width:100%;touch-action:none;user-select:none}
+#kb{width:100%;box-sizing:border-box}
+</style>
+<nav>
+<select id="list"></select><button id="add">+ Device</button><button id="del">Remove</button>
+<button id="right">Right click</button><button id="up">▲</button><button id="down">▼</button>
+<button data-k="Enter">Enter</button><button data-k="Tab">Tab</button><button data-k="Escape">Esc</button>
+</nav>
+<img id="screen" alt="remote screen" draggable="false">
+<input id="kb" placeholder="Type here" autocomplete="off" autocapitalize="off" spellcheck="false">
+<script>
+const $ = id => document.getElementById(id);
+let devices = [], ws, url;
+try { devices = JSON.parse(localStorage.td || "[]"); } catch {}
+const send = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+function render() {
+  $("list").replaceChildren(...devices.map((d, i) => new Option(d.name, i)));
+}
+function connect() {
+  if (ws) ws.close();
+  const d = devices[$("list").value];
+  if (!d) return;
+  ws = new WebSocket(`ws://${d.host}/ws`);
+  ws.onopen = () => send({t:"auth", token:d.token});
+  ws.onmessage = e => {
+    const old = url;
+    url = URL.createObjectURL(new Blob([e.data], {type:"image/jpeg"}));
+    $("screen").src = url;
+    if (old) URL.revokeObjectURL(old);
+  };
+}
+$("add").onclick = () => {
+  const name = prompt("Name", "Kali"), host = prompt("Host:port", location.host),
+        token = prompt("Pairing token");
+  if (!name || !host || !token) return;
+  devices.push({name, host, token});
+  localStorage.td = JSON.stringify(devices);
+  render(); $("list").value = devices.length - 1; connect();
+};
+$("del").onclick = () => {
+  devices.splice($("list").value, 1);
+  localStorage.td = JSON.stringify(devices);
+  render(); connect();
+};
+$("list").onchange = connect;
+const s = $("screen");
+const move = e => {
+  const r = s.getBoundingClientRect();
+  send({t:"move", x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height});
+};
+s.onpointerdown = e => { s.setPointerCapture(e.pointerId); move(e); send({t:"down"}); };
+s.onpointermove = e => { if (e.buttons) move(e); };
+s.onpointerup = s.onpointercancel = () => send({t:"up"});
+$("right").onclick = () => send({t:"rightclick"});
+$("up").onclick = () => send({t:"scroll", dy:-3});
+$("down").onclick = () => send({t:"scroll", dy:3});
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => send({t:"key", k:b.dataset.k}));
+const kb = $("kb");
+let prev = "";
+kb.oninput = () => {
+  const now = Array.from(kb.value), was = Array.from(prev);
+  let i = 0;
+  while (i < was.length && was[i] === now[i]) i++;
+  for (let n = i; n < was.length; n++) send({t:"key", k:"Backspace"});
+  if (now.length > i) send({t:"text", s:now.slice(i).join("")});
+  prev = kb.value;
+};
+kb.onkeydown = e => {
+  if (e.key === "Enter") { send({t:"key", k:"Enter"}); kb.value = prev = ""; }
+};
+render(); connect();
+</script>
