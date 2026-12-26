@@ -12,6 +12,8 @@ pub enum ClientMsg {
     Scroll { dy: i32 },
     Text { s: String },
     Key { k: SpecialKey },
+    /// A key with modifiers, sent as one message so nothing stays held down.
+    Chord { mods: Vec<String>, key: String },
     /// Ctrl plus a letter, for copy, paste and similar shortcuts.
     Ctrl { c: char },
 }

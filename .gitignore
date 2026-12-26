@@ -1,3 +1,6 @@
 target/
 .td-token
 local-lib/
+web/node_modules/
+web/test-ui.cjs
+upgrade.py

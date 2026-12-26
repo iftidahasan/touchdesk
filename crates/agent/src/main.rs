@@ -2,10 +2,12 @@ mod capture;
 mod input;
 
 use axum::{
+    body::Body,
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
         State,
     },
+    http::{header, Response},
     response::Html,
     routing::get,
     Router,
@@ -13,6 +15,10 @@ use axum::{
 use protocol::ClientMsg;
 use std::{fs, sync::mpsc, time::Duration};
 use tokio::sync::watch;
+
+const INDEX_HTML: &str = include_str!("../../../web/dist/index.html");
+const INDEX_JS: &str = include_str!("../../../web/dist/assets/index.js");
+const INDEX_CSS: &str = include_str!("../../../web/dist/assets/index.css");
 
 #[derive(Clone)]
 struct App {
@@ -41,12 +47,30 @@ fn load_token() -> std::io::Result<String> {
     Ok(token)
 }
 
+async fn index() -> Html<&'static str> {
+    Html(INDEX_HTML)
+}
+
+async fn index_js() -> Response<Body> {
+    Response::builder()
+        .header(header::CONTENT_TYPE, "application/javascript")
+        .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+        .body(Body::from(INDEX_JS))
+        .unwrap()
+}
+
+async fn index_css() -> Response<Body> {
+    Response::builder()
+        .header(header::CONTENT_TYPE, "text/css")
+        .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+        .body(Body::from(INDEX_CSS))
+        .unwrap()
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let token = load_token()?;
-    // Localhost by default. Set TD_BIND to your Tailscale IP to reach it from a phone.
     let bind = std::env::var("TD_BIND").unwrap_or_else(|_| "127.0.0.1:7878".into());
-    // TD_URL is the address the phone uses, e.g. the HTTPS one from `tailscale serve`.
     let url = std::env::var("TD_URL").unwrap_or_else(|_| format!("http://{bind}"));
     let pair = format!("{}/#pair={token}", url.trim_end_matches('/'));
     use qrcode::{render::unicode::Dense1x2, QrCode};
@@ -59,7 +83,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let app = App { token, frames: capture::start(), input: input::start() };
     let router = Router::new()
-        .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
+        .route("/", get(index))
+        .route("/assets/index.js", get(index_js))
+        .route("/assets/index.css", get(index_css))
         .route(
             "/ws",
             get(|ws: WebSocketUpgrade, State(app): State<App>| async move {
@@ -74,7 +100,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn session(mut socket: WebSocket, app: App) {
-    // The first message must be a valid token, within 5 seconds.
     let first = tokio::time::timeout(Duration::from_secs(5), socket.recv()).await;
     let ok = matches!(first, Ok(Some(Ok(Message::Text(t))))
         if matches!(serde_json::from_str(&t), Ok(ClientMsg::Auth { token }) if token == app.token));

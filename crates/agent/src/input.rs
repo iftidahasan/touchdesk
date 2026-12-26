@@ -39,7 +39,9 @@ pub fn start() -> mpsc::Sender<Event> {
                     .key(Key::Control, Direction::Press)
                     .and_then(|_| e.key(Key::Unicode(c), Direction::Click))
                     .and(e.key(Key::Control, Direction::Release)),
-                ClientMsg::Ctrl { .. } | ClientMsg::Auth { .. } => Ok(()),
+                ClientMsg::Ctrl { .. } => Ok(()),
+                ClientMsg::Chord { mods, key } => chord(&mut e, &mods, &key),
+                ClientMsg::Auth { .. } => Ok(()),
             };
             if let Err(err) = result {
                 eprintln!("input failed: {err}");
@@ -47,4 +49,39 @@ pub fn start() -> mpsc::Sender<Event> {
         }
     });
     tx
+}
+
+fn named(name: &str) -> Option<Key> {
+    Some(match name {
+        "Control" => Key::Control, "Alt" => Key::Alt, "Shift" => Key::Shift, "Super" => Key::Meta,
+        "Enter" => Key::Return, "Backspace" => Key::Backspace, "Tab" => Key::Tab,
+        "Escape" => Key::Escape, "Delete" => Key::Delete, "Home" => Key::Home, "End" => Key::End,
+        "PageUp" => Key::PageUp, "PageDown" => Key::PageDown, "Up" => Key::UpArrow,
+        "Down" => Key::DownArrow, "Left" => Key::LeftArrow, "Right" => Key::RightArrow,
+        "F1" => Key::F1, "F2" => Key::F2, "F3" => Key::F3, "F4" => Key::F4,
+        "F5" => Key::F5, "F6" => Key::F6, "F7" => Key::F7, "F8" => Key::F8,
+        "F9" => Key::F9, "F10" => Key::F10, "F11" => Key::F11, "F12" => Key::F12,
+        _ => {
+            let mut chars = name.chars();
+            let c = chars.next()?;
+            if chars.next().is_some() {
+                return None;
+            }
+            Key::Unicode(c)
+        }
+    })
+}
+
+fn chord(e: &mut Enigo, mods: &[String], key: &str) -> Result<(), enigo::InputError> {
+    let Some(key) = named(key) else { return Ok(()) };
+    let mods: Vec<Key> = mods.iter().take(4).filter_map(|m| named(m)).collect();
+    let mut result = Ok(());
+    for m in &mods {
+        result = result.and(e.key(*m, Direction::Press));
+    }
+    result = result.and(e.key(key, Direction::Click));
+    for m in mods.iter().rev() {
+        result = result.and(e.key(*m, Direction::Release));
+    }
+    result
 }
