@@ -10,9 +10,9 @@
 
   let devices = JSON.parse(localStorage.td || '[]');
 
-  function handleConnect(host, token) {
-    currentHost = host;
-    currentToken = token;
+  function handleConnect(event) {
+    currentHost = event.host;
+    currentToken = event.token;
     view = 'viewer';
   }
 
@@ -29,8 +29,8 @@
     view = 'viewer';
   }
 
-  function handleAddDevice(name, host, token) {
-    devices.push({ name, host, token });
+  function handleAddDevice(event) {
+    devices.push({ name: event.detail.name, host: event.detail.host, token: event.detail.token });
     localStorage.td = JSON.stringify(devices);
   }
 </script>

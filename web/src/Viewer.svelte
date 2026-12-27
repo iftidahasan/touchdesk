@@ -1,11 +1,11 @@
 <script>
-  import { onMount, onDestroy, createEventDispatcher } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { wsStore, fpsStore } from './stores.js';
-
-  const dispatch = createEventDispatcher();
 
   export let host = '';
   export let token = '';
+  export let onBack;
+  export let onKeysOpen;
 
   let imgSrc = '';
   let pad = false;
@@ -108,17 +108,17 @@
 
   function goBack() {
     wsStore.disconnect();
-    dispatch('back');
+    if (onBack) onBack();
+  }
+
+  function toggleKeys() {
+    keysOpen = !keysOpen;
+    if (keysOpen && onKeysOpen) onKeysOpen();
   }
 
   function togglePad() {
     pad = !pad;
     drawCursor();
-  }
-
-  function toggleKeys() {
-    keysOpen = !keysOpen;
-    dispatch(keysOpen ? 'keysopen' : 'keysclose');
   }
 
   function rightClick() {
@@ -266,7 +266,7 @@
 
 <div class="viewer-page">
   <header class="viewer-header">
-    <button class="btn-back" onclick={goBack}>← Back</button>
+    <button class="btn-back" on:click={goBack}>← Back</button>
     <span class="status-indicator" class:live={statusLive}>
       <span class="dot" class:live={statusLive}></span>
       <span class="text">{statusText}</span>
@@ -274,7 +274,7 @@
     {#if fps > 0}
       <span class="fps">{fps} fps</span>
     {/if}
-    <button class="btn-more" onclick={toggleKeys}>More</button>
+    <button class="btn-more" on:click={toggleKeys}>More</button>
   </header>
 
   <div id="stage" class="stage"
@@ -282,7 +282,7 @@
         onpointermove={onPointerMove}
         onpointerup={onPointerUp}
         onpointercancel={onPointerCancel}
-        onclick={onStagePointerDown}
+        on:click={onStagePointerDown}
         onauxclick={onStagePointerUp}>
     <img id="screen"
          src={imgSrc}
@@ -298,12 +298,12 @@
   </div>
 
   <footer class="viewer-footer">
-    <button class="btn-mode" class:on={pad} onclick={togglePad}>
+    <button class="btn-mode" class:on={pad} on:click={togglePad}>
       {pad ? 'Trackpad' : 'Touch'}
     </button>
-    <button class="btn-keys" class:on={keysOpen} onclick={toggleKeys}>Keys</button>
-    <button class="btn-right" onclick={rightClick}>Right click</button>
-    <button class="btn-fit" onclick={resetZoom}>Reset zoom</button>
+    <button class="btn-keys" class:on={keysOpen} on:click={toggleKeys}>Keys</button>
+    <button class="btn-right" on:click={rightClick}>Right click</button>
+    <button class="btn-fit" on:click={resetZoom}>Reset zoom</button>
   </footer>
 </div>
 

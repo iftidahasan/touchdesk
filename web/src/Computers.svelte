@@ -1,10 +1,9 @@
 <script>
   import { wsStore } from './stores.js';
-  import { createEventDispatcher } from 'svelte';
-
-  const dispatch = createEventDispatcher();
 
   export let devices = [];
+  export let onConnect;
+  export let onAddDevice;
 
   let newName = '';
   let newHost = '';
@@ -18,7 +17,7 @@
 
   function connect(d) {
     wsStore.connect(d.host, d.token);
-    dispatch('connect', d.host, d.token);
+    if (onConnect) onConnect({ host: d.host, token: d.token });
   }
 
   function addDevice() {
@@ -29,7 +28,7 @@
     newHost = '';
     newToken = '';
     showDialog = false;
-    dispatch('addDevice', newName, newHost, newToken);
+    if (onAddDevice) onAddDevice(newName.trim(), newHost.trim(), newToken.trim());
   }
 
   function removeDevice(index) {
@@ -67,14 +66,14 @@
 <div class="computers-page">
   <header class="page-header">
     <h1>TouchDesk</h1>
-    <button class="btn-add" onclick={() => { showDialog = true; }}>＋</button>
+    <button class="btn-add" on:click={() => { showDialog = true; }}>＋</button>
   </header>
 
   {#if devices.length === 0}
     <div class="empty">
       <h2>No computer yet</h2>
       <p>Add one with the pairing token shown in its terminal.</p>
-      <button class="btn-primary" onclick={() => { showDialog = true; }}>Add computer</button>
+      <button class="btn-primary" on:click={() => { showDialog = true; }}>Add computer</button>
     </div>
   {:else}
     <div class="device-list">
@@ -89,12 +88,12 @@
             <span class="status-text" class:live={wsStore.connected}>
               {wsStore.connected ? 'Online' : 'Offline'}
             </span>
-            <button class="btn-connect" onclick={() => connect(d)}>Connect</button>
+            <button class="btn-connect" on:click={() => connect(d)}>Connect</button>
           </div>
           {#if removing === i}
-            <button class="btn-remove-confirm" onclick={() => removeDevice(i)}>Remove?</button>
+            <button class="btn-remove-confirm" on:click={() => removeDevice(i)}>Remove?</button>
           {:else}
-            <button class="btn-remove" onclick={() => removeDevice(i)}>－</button>
+            <button class="btn-remove" on:click={() => removeDevice(i)}>－</button>
           {/if}
         </div>
       {/each}
@@ -102,15 +101,16 @@
   {/if}
 
   {#if showDialog}
-    <div class="dialog-backdrop" onclick={() => { showDialog = false; }}></div>
-    <div class="dialog">
-      <h3>Add computer</h3>
-      <input bind:value={newName} placeholder="Name, e.g. Kali" />
-      <input bind:value={newHost} placeholder="Address:port" />
-      <input bind:value={newToken} placeholder="Pairing token" autocapitalize="off" autocomplete="off" />
-      <div class="dialog-actions">
-        <button class="btn-cancel" onclick={() => { showDialog = false; }}>Cancel</button>
-        <button class="btn-primary" onclick={addDevice} disabled={!newName || !newHost || !newToken}>Add computer</button>
+    <div class="dialog-backdrop" on:click={() => { showDialog = false; }}>
+      <div class="dialog">
+        <h3>Add computer</h3>
+        <input bind:value={newName} placeholder="Name, e.g. Kali" />
+        <input bind:value={newHost} placeholder="Address:port" />
+        <input bind:value={newToken} placeholder="Pairing token" autocapitalize="off" autocomplete="off" />
+        <div class="dialog-actions">
+          <button class="btn-cancel" on:click={() => { showDialog = false; }}>Cancel</button>
+          <button class="btn-primary" on:click={addDevice} disabled={!newName || !newHost || !newToken}>Add computer</button>
+        </div>
       </div>
     </div>
   {/if}

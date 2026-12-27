@@ -1,8 +1,7 @@
 <script>
-  import { createEventDispatcher } from 'svelte';
   import { wsStore } from './stores.js';
 
-  const dispatch = createEventDispatcher();
+  export let onBack;
 
   let held = new Set();
   let prev = ' ';
@@ -14,7 +13,7 @@
   const bottomRow = ['Z', 'X', 'C', 'V', 'B', 'N', 'M'];
 
   function goBack() {
-    dispatch('back');
+    if (onBack) onBack();
   }
 
   function pressKey(key) {
@@ -95,14 +94,14 @@
 
 <div class="keys-page">
   <header class="page-header">
-    <button class="btn-back" onclick={goBack}>← Back</button>
+    <button class="btn-back" on:click={goBack}>← Back</button>
     <h1>Keyboard</h1>
   </header>
 
   <div class="keys-scroll">
     <div class="mod-row">
       {#each modifiers as m}
-        <button class="mod-key" class:on={held.has(m)} data-m={m} onclick={() => toggleMod(m)}>
+        <button class="mod-key" class:on={held.has(m)} data-m={m} on:click={() => toggleMod(m)}>
           {m === 'Control' ? 'Ctrl' : m === 'Super' ? '⌘' : m}
         </button>
       {/each}
@@ -110,28 +109,28 @@
 
     <div class="key-row">
       {#each topRow as k}
-        <button class="key" onclick={() => pressKey(k)}>{k}</button>
+        <button class="key" on:click={() => pressKey(k)}>{k}</button>
       {/each}
-      <button class="key key-del" onclick={() => pressSpecial('Backspace')}>Del</button>
+      <button class="key key-del" on:click={() => pressSpecial('Backspace')}>Del</button>
     </div>
 
     <div class="key-row">
       {#each homeRow as k}
-        <button class="key" onclick={() => pressKey(k)}>{k}</button>
+        <button class="key" on:click={() => pressKey(k)}>{k}</button>
       {/each}
-      <button class="key key-enter" onclick={() => pressSpecial('Enter')}>Enter</button>
+      <button class="key key-enter" on:click={() => pressSpecial('Enter')}>Enter</button>
     </div>
 
     <div class="key-row bottom-row">
       {#each bottomRow as k}
-        <button class="key" onclick={() => pressKey(k)}>{k}</button>
+        <button class="key" on:click={() => pressKey(k)}>{k}</button>
       {/each}
-      <button class="key key-space" onclick={() => sendText(' ')}>Space</button>
+      <button class="key key-space" on:click={() => sendText(' ')}>Space</button>
     </div>
 
     <div class="key-row special-row">
       {#each specialKeys as k}
-        <button class="key key-special" onclick={() => pressSpecial(k)}>{k}</button>
+        <button class="key key-special" on:click={() => pressSpecial(k)}>{k}</button>
       {/each}
     </div>
 
